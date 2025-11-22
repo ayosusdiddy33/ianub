@@ -1,85 +1,59 @@
-<div align="center">
-  
-  <img src="public/logo.svg" width="322" />
-  <br />
+# DogeUB
 
-  [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/I3I81MF4CH) ![](https://dcbadge.limes.pink/api/server/https://discord.gg/unblocking?compact=true)
+Vite-powered React front end with a Fastify edge server that bundles Wisp, Bare, and Ultraviolet for proxied browsing plus a fully themeable UI.
 
+![Preview](preview.png)
 
-  <hr />
-  IanUB (formerly DogeUB) version 5 is finally here!
+## Features
+- React 19 + Vite 7 with lazy-loaded routes (`/`, `/materials`, `/docs`, `/new`, `/settings`) and GA4 page tracking
+- Settings experience for privacy/cloaking, appearance, browsing defaults, and advanced proxy toggles
+- Built-in search with quick links, materials/docs libraries, player view, and 404 fallback
+- Fastify server that serves the built app, proxies Wisp at `/wisp/`, Bare at `/seal/`, optional MASQR middleware, and relays assets/search suggestions
+- Obfuscated production bundles and static asset copying for Bare, Ultraviolet, Scramjet, and libcurl transports
 
-  
-  <br />
-  <br />
+## Prerequisites
+- Node.js 18+ recommended
+- npm (comes with Node)
 
-  <img width="1278" height="628" alt="image" src="preview.png" />
+## Setup
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy the example env and adjust as needed:
+   ```bash
+   cp copy.env .env
+   ```
+   - `PORT`: port for the Fastify server (default 2345)
+   - `BARE`: set to `"false"` to disable the Bare server (e.g., Vercel)
+   - `MASQR`: `"true"` to enable MASQR middleware (requires external licensing server)
 
+## Development
+- Start the dev server with Vite (includes local proxies for assets/search):
+  ```bash
+  npm run dev
+  ```
+  Visit the printed localhost URL.
 
-</div>
+## Production build
+1. Create a production build:
+   ```bash
+   npm run build
+   ```
+2. Serve the built assets with the Fastify server:
+   ```bash
+   node server.js
+   ```
+   The server hosts `dist/`, wires Wisp/Bare proxies, relays asset requests, and exposes `/return` for DuckDuckGo suggestions and `/ds` for the Discord redirect.
 
-## Overview
+## Scripts
+- `npm run dev` � start Vite dev server
+- `npm run build` � produce optimized build (`dist/`)
+- `npm run preview` � preview the production build locally
+- `npm run lint` � run ESLint
 
-IanUB is a modern web proxy frontend and internet browsing hub, allowing you to browse the web anonymously while providing a full suite of apps and games, built with [React](https://github.com/facebook/react).
-
-> [!IMPORTANT]
-> Please consider starring our repository if you are forking it!
-
-### Features:
-
-- **Performance:** Fast, lightweight, and highly responsive.
-- **Tabs:** Browse multiple sites with ease, providing an experience similar to a web browser!
-- **Customization:** Multiple themes, extensive settings, and user-tailored experience.
-
----
-
-## Development & Building
-
-
-### Production:
-```bash
-git clone https://github.com/DogeNetwork/dogeub.git
-cd dogeub
-npm i
-npm run build
-node server.js
-````
-
-### Development:
-
-```bash
-git clone https://github.com/DogeNetwork/dogeub.git
-cd dogeub
-npm i
-npm run dev
-```
-
----
-
-
-## Contributors / Developers
-
-| Name          | Role               | GitHub |
-| ------------- | ------------------ | ------ |
-| Derpman | Lead Developer     |      [@qerionx](https://github.com/qerionx) |
-| Fowntain | Project Manager | [@fowntain](https://github.com/fowntain)     |
-| Akane | Contributor | [@genericness](https://github.com/genericness)     |
-| DJshelfmushroom | Contributor | [@DJshelfmushroom](https://github.com/DJshelfmushroom)     |
-
-
-> [!NOTE]
-> Want to be on this list? Make a few pull requests!
-
----
-
-### Made possible thanks to:
-
-* [MercuryWorkshop/wisp-server-node](https://github.com/MercuryWorkshop/wisp-server-node)
-* [MercuryWorkshop/scramjet](https://github.com/MercuryWorkshop/scramjet)
-* [titaniumnetwork-dev/Ultraviolet](https://github.com/titaniumnetwork-dev/Ultraviolet)
-* [lucide-icons/lucide](https://github.com/lucide-icons/lucide)
-
-## License
-
-This project is licensed under the **GNU Affero GPL v3**.  
-See the [LICENSE](LICENSE) file for more details.
+## Project structure
+- `src/` � React app (routes in `pages/`, UI pieces in `components/`, layout in `layouts/`, theming and options in `styles/` & `utils/`)
+- `server.js` � Fastify host + Bare/Wisp proxies and asset/search endpoints
+- `vite.config.js` � Vite setup with bundle obfuscation, static copies for proxy assets, and dev-time middleware
+- `copy.env` � environment variable template
