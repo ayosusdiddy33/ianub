@@ -32,7 +32,11 @@ npm run build
 
 PORT=${PORT:-2345}
 echo "Starting IanUB on 0.0.0.0:${PORT} with pm2..."
-PORT=${PORT} pm2 start server.js --name ianub --interpreter node
+if pm2 describe ianub >/dev/null 2>&1; then
+  PORT=${PORT} NODE_ENV=production pm2 restart ianub --update-env
+else
+  PORT=${PORT} NODE_ENV=production pm2 start server.js --name ianub --interpreter node
+fi
 pm2 save
 
 read -rp "Do you want to configure HTTPS with a custom domain? (y/N): " USE_DOMAIN
