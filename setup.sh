@@ -39,38 +39,47 @@ read -rp "Do you want to configure HTTPS with a custom domain? (y/N): " USE_DOMA
 USE_DOMAIN=${USE_DOMAIN,,}
 
 if [[ "${USE_DOMAIN}" == "y" || "${USE_DOMAIN}" == "yes" ]]; then
-  read -rp "Enter the domain you want to use (e.g., example.com): " DOMAIN
-  read -rp "Enter an email for certificate notifications (Let's Encrypt): " LE_EMAIL
+  read -rp "Enter the domain(s) you want to use (space-separated, e.g., example.com app.example.com): " -a DOMAINS
+  if [ "${#DOMAINS[@]}" -eq 0 ]; then
+    echo "No domains provided; skipping HTTPS setup."
+  else
+    read -rp "Enter an email for certificate notifications (Let's Encrypt): " LE_EMAIL
 
-  SERVER_IP=$(curl -s https://ifconfig.me || curl -s https://api.ipify.org || hostname -I 2>/dev/null | awk '{print $1}' || echo "IP_NOT_DETECTED")
-  echo
-  echo "Create these DNS records BEFORE continuing:"
-  echo "  A  ${DOMAIN}  -> ${SERVER_IP}"
-  echo "  A  *.${DOMAIN} -> ${SERVER_IP}  (optional if you want wildcard)"
-  echo "Press Enter to continue once DNS is set up."
-  read -r
+    SERVER_IP=$(curl -s https://ifconfig.me || curl -s https://api.ipify.org || hostname -I 2>/dev/null | awk '{print $1}' || echo "IP_NOT_DETECTED")
+    echo
+    echo "Create these DNS records BEFORE continuing:"
+    for DOMAIN in "${DOMAINS[@]}"; do
+      echo "  A  ${DOMAIN}  -> ${SERVER_IP}"
+      echo "  A  *.${DOMAIN} -> ${SERVER_IP}  (optional wildcard)"
+    done
+    echo "Press Enter to continue once DNS is set up."
+    read -r
 
-  echo "Installing Caddy (for automatic HTTPS)..."
-  $SUDO apt-get install -y debian-keyring debian-archive-keyring
-  curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key | $SUDO gpg --dearmor -o /etc/apt/trusted.gpg.d/caddy-stable.gpg
-  echo "deb [signed-by=/etc/apt/trusted.gpg.d/caddy-stable.gpg] https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main" | $SUDO tee /etc/apt/sources.list.d/caddy-stable.list > /dev/null
-  $SUDO apt-get update -y
-  $SUDO apt-get install -y caddy
+    echo "Installing Caddy (for automatic HTTPS)..."
+    $SUDO apt-get install -y debian-keyring debian-archive-keyring
+    curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key | $SUDO gpg --dearmor -o /etc/apt/trusted.gpg.d/caddy-stable.gpg
+    echo "deb [signed-by=/etc/apt/trusted.gpg.d/caddy-stable.gpg] https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main" | $SUDO tee /etc/apt/sources.list.d/caddy-stable.list > /dev/null
+    $SUDO apt-get update -y
+    $SUDO apt-get install -y caddy
 
-  echo "Configuring Caddy for ${DOMAIN}..."
-  $SUDO tee /etc/caddy/Caddyfile > /dev/null <<EOF
-${DOMAIN} {
+    DOMAIN_LIST=$(printf ", %s" "${DOMAINS[@]}")
+    DOMAIN_LIST=${DOMAIN_LIST:2}
+
+    echo "Configuring Caddy for: ${DOMAIN_LIST}"
+    $SUDO tee /etc/caddy/Caddyfile > /dev/null <<EOF
+${DOMAIN_LIST} {
   encode gzip
   reverse_proxy 127.0.0.1:${PORT}
   tls ${LE_EMAIL}
 }
 EOF
 
-  echo "Restarting Caddy..."
-  $SUDO systemctl restart caddy
-  $SUDO systemctl enable caddy
+    echo "Restarting Caddy..."
+    $SUDO systemctl restart caddy
+    $SUDO systemctl enable caddy
 
-  echo "HTTPS setup requested. Caddy will obtain/renew certificates automatically for ${DOMAIN}."
+    echo "HTTPS setup requested. Caddy will obtain/renew certificates automatically for: ${DOMAIN_LIST}"
+  fi
 fi
 
 echo "Setup complete. Manage with 'pm2 status', 'pm2 logs ianub', and 'sudo systemctl status caddy' (if enabled)."
